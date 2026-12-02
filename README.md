@@ -204,18 +204,7 @@ circulardiff/
 
 ---
 
-## Screenshots
 
-> Add your screenshots to a `docs/screenshots/` folder (or update the paths below) after capturing them.
-
-| Screen | Preview |
-|---|---|
-| Login & Workspace Selection | `![Login Page](docs/screenshots/login.png)` *(Placeholder)* |
-| Admin Dashboard & Review Queue | `![Admin Dashboard](docs/screenshots/admin-dashboard.png)` *(Placeholder)* |
-| Student Circular Feed & Diff View | `![Student Feed](docs/screenshots/student-feed.png)` *(Placeholder)* |
-| Grounded AI Assistant & Deadlines | `![AI Assistant](docs/screenshots/ai-assistant.png)` *(Placeholder)* |
-
----
 
 ## Future Enhancements
 
@@ -228,6 +217,6 @@ circulardiff/
 
 ## Author
 
-- **Name:** *[Your Full Name]*
-- **Course / Institution:** *[Your Programme / University Name]*
-- **GitHub:** *[https://github.com/your-username](https://github.com/your-username)*
+- **Name:** *Netravathi Police Patil*
+- **Course / Institution:** *B.Tech – Computer Science and Engineering (AI & ML), REVA University*
+- **GitHub:** *[netravathipolicepatil931-pixel](https://github.com/netravathipolicepatil931-pixel)*
