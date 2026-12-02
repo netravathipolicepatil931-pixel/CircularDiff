@@ -8,13 +8,15 @@ import {
   FilePlus2,
   FileText,
   MessageSquare,
+  Shield,
 } from 'lucide-react';
+import { DashboardWelcome } from '../../components/common/DashboardWelcome';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { getLatestVersion, useApp } from '../../context/AppContext';
 import { daysUntil, formatDate } from '../../utils/dateUtils';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { state, backendStatus, navigate } = useApp();
+  const { state, currentUser, backendStatus, navigate } = useApp();
 
   const published = state.circulars.filter((c) => c.status === 'Published');
   const pendingReview = state.circulars.filter((c) => c.status === 'Pending Review');
@@ -22,6 +24,11 @@ export const AdminDashboardPage: React.FC = () => {
   const openFeedback = state.feedback.filter((f) => f.status === 'Open');
 
   const totalViews = state.circulars.reduce((sum, c) => sum + c.viewCount, 0);
+
+  const attentionSummary =
+    pendingReview.length > 0 || openConflicts.length > 0 || openFeedback.length > 0
+      ? `Attention needed: ${pendingReview.length} pending ${pendingReview.length === 1 ? 'approval' : 'approvals'}, ${openConflicts.length} open ${openConflicts.length === 1 ? 'conflict' : 'conflicts'}, and ${openFeedback.length} student ${openFeedback.length === 1 ? 'query' : 'queries'}.`
+      : 'All review queues, conflict checks, and student queries are up to date.';
 
   const upcomingApprovedDeadlines = state.circulars
     .filter((c) => c.status === 'Published')
@@ -35,32 +42,32 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-900 tracking-tight">Admin Dashboard</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Monitor circular uploads, pending approvals, upcoming academic deadlines, conflicts, and student feedback.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => navigate('/admin/review')}
-            className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap"
-          >
-            Review Queue ({pendingReview.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/admin/upload')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
-          >
-            <FilePlus2 className="w-3.5 h-3.5" />
-            <span>Upload Circular</span>
-          </button>
-        </div>
-      </div>
+      <DashboardWelcome
+        badgeIcon={<Shield className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+        badgeText={`Admin Dashboard · ${currentUser?.department || 'Administration'}`}
+        title={`Welcome back, ${currentUser?.name || 'Administrator'}`}
+        subtitle="Monitor circular uploads, pending approvals, upcoming academic deadlines, conflicts, and student feedback."
+        summary={attentionSummary}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/review')}
+              className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap"
+            >
+              Review Queue ({pendingReview.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/upload')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
+            >
+              <FilePlus2 className="w-3.5 h-3.5" />
+              <span>Upload Circular</span>
+            </button>
+          </>
+        }
+      />
 
       {(!backendStatus.geminiConfigured || !backendStatus.supabaseConfigured) && (
         <div className="p-3.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-600">

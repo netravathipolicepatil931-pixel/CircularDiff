@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   CheckSquare,
   GitCompare,
+  GraduationCap,
   Sparkles,
 } from 'lucide-react';
+import { DashboardWelcome } from '../../components/common/DashboardWelcome';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { getLatestVersion, useApp } from '../../context/AppContext';
 import {
@@ -74,40 +76,60 @@ export const StudentDashboardPage: React.FC = () => {
     [state.bookmarks, state.circulars]
   );
 
+  const unreadCircularCount = useMemo(
+    () => relevantCirculars.filter((c) => !state.readCircularIds.includes(c.id)).length,
+    [relevantCirculars, state.readCircularIds]
+  );
+
+  const pendingTaskCount = useMemo(
+    () => myTasks.filter((t) => !t.completed).length,
+    [myTasks]
+  );
+
+  const studentMeta = [
+    currentUser?.programme || currentUser?.department,
+    currentUser?.semester,
+    currentUser?.academicYear,
+    currentUser?.preferredLanguage ? `Preferred language: ${currentUser.preferredLanguage}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const studentSummary =
+    unreadCircularCount > 0 || pendingTaskCount > 0
+      ? `You have ${unreadCircularCount} unread ${unreadCircularCount === 1 ? 'circular' : 'circulars'} and ${pendingTaskCount} pending ${pendingTaskCount === 1 ? 'task' : 'tasks'} to stay on top of.`
+      : 'You are all caught up on your circulars and tasks.';
+
   return (
     <div className="space-y-6">
       {/* Welcome & AI Shortcut */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold text-slate-900 tracking-tight">
-            Welcome back, {currentUser?.name.split(' ')[0] || 'Student'}
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            {currentUser?.programme || currentUser?.department} · {currentUser?.semester}
-            {currentUser?.academicYear ? ` · ${currentUser.academicYear}` : ''} · Preferred language:{' '}
-            {currentUser?.preferredLanguage}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => navigate('/student/compare')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap"
-          >
-            <GitCompare className="w-3.5 h-3.5" />
-            <span>Compare Versions</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/student/assistant')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Ask AI Assistant</span>
-          </button>
-        </div>
-      </div>
+      <DashboardWelcome
+        badgeIcon={<GraduationCap className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+        badgeText="Student Dashboard"
+        title={`Welcome back, ${currentUser?.name.split(' ')[0] || 'Student'}`}
+        subtitle={studentMeta || 'Track university circulars, deadlines, and version updates in one place.'}
+        summary={studentSummary}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => navigate('/student/compare')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap"
+            >
+              <GitCompare className="w-3.5 h-3.5" />
+              <span>Compare Versions</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/student/assistant')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Ask AI Assistant</span>
+            </button>
+          </>
+        }
+      />
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -121,7 +143,7 @@ export const StudentDashboardPage: React.FC = () => {
             {relevantCirculars.length}
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            {relevantCirculars.filter((c) => !state.readCircularIds.includes(c.id)).length} unread updates
+            {unreadCircularCount} unread updates
           </p>
         </button>
 
@@ -132,7 +154,7 @@ export const StudentDashboardPage: React.FC = () => {
         >
           <div className="text-xs text-slate-500">Pending Tasks</div>
           <p className="text-2xl font-semibold text-slate-900 mt-1.5 tabular-nums">
-            {myTasks.filter((t) => !t.completed).length}
+            {pendingTaskCount}
           </p>
           <p className="text-xs text-slate-500 mt-1">
             {upcomingDeadlines.length} upcoming deadlines
