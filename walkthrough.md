@@ -1,0 +1,21 @@
+# Security Summary
+
+During Stage 6 hardening, we reviewed the database row-level security policies, Supabase Edge Functions, Node.js API server routes, client-side logging, and deployment configuration to prepare CircularDiff for a real-world university pilot.
+
+Key safeguards applied:
+- **Restricted Audit Log & Notification Writes**: Updated database access policies in `supabase/migrations/006_stage6_pilot_hardening.sql` and `supabase/schema.sql` so only verified administrators can insert rows into `audit_logs` and `notifications`, preventing authenticated students from forging audit trails or spoofed alerts. Database triggers and the scheduled reminder Edge Function continue to insert notifications securely on the server side.
+- **Scoped Translation & Bounded AI Inputs**: Updated `translate-circular` so non-administrator accounts must supply an existing `circularId` and can only translate `Published` circulars loaded from the database rather than arbitrary text. Added strict character and batch-size limits across both the Supabase Edge Functions (`compare-versions`, `translate-circular`) and Express API endpoints (`/api/circulars/*`, `/api/assistant/ask`, `/api/conflicts/scan`, `/api/notifications/email`).
+- **Fail-Closed Cross-Origin Policy**: Updated `process-circular`, `compare-versions`, `ask-assistant`, `translate-circular`, and `send-deadline-reminders` to echo `Access-Control-Allow-Origin` only for explicitly configured origins in `ALLOWED_ORIGINS` / `APP_URL` (or local `localhost`/`127.0.0.1` ports when unset), removing fallback reflection of arbitrary origins.
+- **Authenticated Cron & Admin Analytics Aggregation**: Guarded `send-deadline-reminders` with constant-time `x-cron-secret` verification or an admin session token, deduplicated daily reminders via `reminder_dispatches`, and added `get_admin_analytics()` (`security definer` gated by `is_admin()`) so aggregate engagement metrics are computed server-side without exposing private student task details.
+- **Transport Headers & Redacted Logging**: Added `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, and `X-Frame-Options` headers in `server.ts` and `vercel.json`, wrapped the UI in a global `ErrorBoundary`, and ensured client/server loggers redact sensitive keys (`token`, `password`, `secret`, `apikey`, `authorization`).
+
+## PoC Verification
+
+- **Database & Edge Function Static Verification**: Inspected `supabase/migrations/006_stage6_pilot_hardening.sql`, `supabase/schema.sql`, and all five Edge Functions (`process-circular`, `compare-versions`, `ask-assistant`, `translate-circular`, `send-deadline-reminders`) to confirm RLS checks, `is_admin()` RPC guards, input length caps, and fail-closed CORS headers.
+- **Automated Backend HTTP & Validation Tests (`tests/backend/api.test.ts`)**: Started the real Express application (`createApp({ skipVite: true })`) on an ephemeral localhost port and verified:
+  - Security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) are present and `X-Powered-By` is omitted.
+  - Requests missing the `X-Requested-With: CircularDiff-Client` header are rejected with HTTP `403`.
+  - Oversized or malformed payloads on `/api/circulars/analyze`, `/api/circulars/compare`, `/api/circulars/translate`, `/api/assistant/ask`, and `/api/conflicts/scan` return `400` or `413` validation responses before reaching upstream AI APIs.
+  - `/api/health` accurately reports `geminiConfigured` and `resendConfigured`, and `/api/notifications/email` returns HTTP `503` `{ configured: false }` when `RESEND_API_KEY` is unset.
+- **Automated Frontend, Logger & Workflow Tests (`tests/frontend/ui-and-responsive.test.tsx`, `tests/e2e/circular-workflow.e2e.ts`)**: Verified React server-side rendering across login, student dashboard, and admin analytics views, `ErrorBoundary` rendering, responsive drawer/table overflow wrappers, sensitive-key redaction in `logger.ts`, SHA-256 duplicate hashing, deterministic section/date diffing, conflict detection, and RFC 5545 `.ics` export.
+- **Live Server Endpoint Check**: Verified live `GET /api/health` and `POST /api/notifications/email` responses against the running Node server on port `3000`.

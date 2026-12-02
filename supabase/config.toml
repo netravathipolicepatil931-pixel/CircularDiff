@@ -1,0 +1,21 @@
+# CircularDiff Supabase CLI configuration
+[functions.process-circular]
+# JWT verification is enforced inside the function via supabase.auth.getUser() + profiles.role check
+verify_jwt = true
+
+[functions.compare-versions]
+# JWT verification is enforced inside the function via supabase.auth.getUser()
+verify_jwt = true
+
+[functions.ask-assistant]
+# JWT verification is enforced inside the function via supabase.auth.getUser()
+verify_jwt = true
+
+[functions.translate-circular]
+# JWT verification is enforced inside the function via supabase.auth.getUser()
+verify_jwt = true
+
+[functions.send-deadline-reminders]
+# Accepts either x-cron-secret (for pg_cron scheduled invocations) or an Admin Bearer JWT
+verify_jwt = false
+
